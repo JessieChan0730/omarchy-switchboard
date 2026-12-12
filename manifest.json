@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "jessie.switchboard",
   "name": "Omarchy Switchboard",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "author": "Jessie",
   "description": "Application, window and workspace switcher for Omarchy",
   "kinds": [
@@ -11,7 +11,7 @@
   "keepLoaded": true,
   "defaultBindingsEnabled": true,
   "entryPoints": {
-    "overlay": "runtime/58dce6fe85547cbcbea9db93/Overlay.qml"
+    "overlay": "runtime/d46a3375cf485ecf7a803926/Overlay.qml"
   },
-  "buildId": "58dce6fe85547cbcbea9db93"
+  "buildId": "d46a3375cf485ecf7a803926"
 }
