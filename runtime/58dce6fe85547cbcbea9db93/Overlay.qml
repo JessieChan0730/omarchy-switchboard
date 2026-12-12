@@ -40,8 +40,12 @@ Item {
 
     function open(payloadJson: string): void {
         if (activation.busy || pendingActivation) { pendingOpenRequest = payloadJson; return }
-        exitAnimation.stop()
-        fadingOut = false
+        if (fadingOut) {
+            exitAnimation.stop()
+            fadingOut = false
+            exitVisual = ({})
+            windowView.clearPresentation()
+        }
         // qmllint disable missing-property
         const next = Logic.parseOpenRequest(payloadJson)
         // qmllint enable missing-property
@@ -74,7 +78,10 @@ Item {
         candidates = errorKey ? [] : mode === "window" ? Logic.applicationCandidates(snapshot, history) : Logic.workspaceCandidates(snapshot, history)
         // qmllint enable missing-property
         // An empty application scope has no target; leave the surface and input alone.
-        if (mode === "window" && !errorKey && candidates.length === 0) {
+        const appIndex = next.mode === "app-windows"
+            ? candidates.findIndex(function(c) { return c.key === root.currentKey })
+            : -1
+        if (mode === "window" && !errorKey && (candidates.length === 0 || next.mode === "app-windows" && appIndex < 0)) {
             dismiss()
             return
         }
@@ -84,14 +91,14 @@ Item {
         if (!errorKey && Logic.shouldDelayPanelReveal(next)) panelRevealDelay.restart()
         // qmllint enable missing-property
         else panelRevealDelay.stop()
-        opened = true
         session.ready(candidates.map(function(c) { return c.key }), currentKey, false)
         if (next.mode === "app-windows") {
-            const index = candidates.findIndex(function(c) { return c.key === root.currentKey })
-            if (index < 0) { dismiss(); return }
-            session.select(index)
-            expandWindows(next.direction)
+            session.select(appIndex)
+            windowsExpanded = true
+            windowSession.begin({mode: "app-windows", direction: next.direction}, session.state.context)
+            windowSession.ready(applicationWindows.map(function(w) { return w.key }), session.state.context.originWindowKey, false)
         }
+        opened = true
         Qt.callLater(function() {
             if (!root.opened) return
             keyCatcher.forceActiveFocus()
@@ -137,9 +144,13 @@ Item {
             }
         } else if (mode === "window" && !errorKey) {
             // History and both navigation queues stay stable while the surface owns input.
+            const previousWindowKeys = {}
+            candidates.forEach(function(app) {
+                previousWindowKeys[app.key] = app.windows.map(function(w) { return w.key })
+            })
             // qmllint disable missing-property
             const fresh = Logic.reconcileApplicationCandidates(Object.assign({}, scoped, {currentWindowKey: session.state.context.originWindowKey}),
-                desktopAdapter.windowHistory, candidates.map(function(c) { return c.key }))
+                desktopAdapter.windowHistory, candidates.map(function(c) { return c.key }), previousWindowKeys)
             // qmllint enable missing-property
             if (JSON.stringify(fresh) !== JSON.stringify(candidates)) {
                 candidates = fresh
@@ -292,7 +303,11 @@ Item {
     Timer {
         id: exitAnimation
         interval: Commons.Style.duration(120)
-        onTriggered: { root.fadingOut = false; root.exitVisual = ({}) }
+        onTriggered: {
+            root.fadingOut = false
+            root.exitVisual = ({})
+            windowView.clearPresentation()
+        }
     }
     Timer { id: modifierTimer; interval: 45; repeat: true; running: root.opened && root.request.holdToConfirm; onTriggered: root.queryModifiers() }
     Timer {

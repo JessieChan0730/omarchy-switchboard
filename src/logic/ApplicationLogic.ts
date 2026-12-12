@@ -24,9 +24,22 @@ export function applicationCandidates(snapshot: DesktopSnapshot, history: readon
 
 /** Keep navigation order stable while adding and removing real windows. */
 export function reconcileApplicationCandidates(
-  snapshot: DesktopSnapshot, history: readonly string[], previousKeys: readonly string[],
+  snapshot: DesktopSnapshot,
+  history: readonly string[],
+  previousKeys: readonly string[],
+  previousWindowKeys?: Readonly<Record<string, readonly string[]>>,
 ): readonly ApplicationRecord[] {
-  const fresh = applicationCandidates(snapshot, history);
+  const fresh = applicationCandidates(snapshot, history).map((app) => {
+    const prior = previousWindowKeys?.[app.key];
+    if (!prior || prior.length === 0) return app;
+    const remaining = new Map(app.windows.map((window) => [window.key, window]));
+    const windows: WindowRecord[] = [];
+    for (const key of prior) {
+      const window = remaining.get(key);
+      if (window) { windows.push(window); remaining.delete(key); }
+    }
+    return { ...app, windows: windows.concat(app.windows.filter((window) => remaining.has(window.key))) };
+  });
   const remaining = new Map(fresh.map((app) => [app.key, app]));
   const out: ApplicationRecord[] = [];
   for (const key of previousKeys) {

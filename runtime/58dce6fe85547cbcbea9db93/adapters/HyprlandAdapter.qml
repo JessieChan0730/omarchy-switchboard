@@ -144,7 +144,19 @@ Item {
         adapter.realFocusRecorded()
     }
 
+    function seedWindowHistory(): void {
+        if (adapter.suppressHistory) return
+        const snap = adapter.snapshot(10)
+        const existing = {}
+        adapter.windowHistory.forEach(function(key) { existing[key] = true })
+        const missing = snap.windows.filter(function(w) { return !existing[w.key] && w.focusHistoryID !== null })
+            .sort(function(a, b) { return a.focusHistoryID - b.focusHistoryID })
+            .map(function(w) { return w.key })
+        if (missing.length > 0) adapter.windowHistory = adapter.windowHistory.concat(missing)
+    }
+
     Timer { id: focusTimer; interval: 15; onTriggered: adapter.recordCurrentFocus() }
+    Timer { id: seedTimer; interval: 120; onTriggered: { adapter.seedWindowHistory(); adapter.recordCurrentFocus() } }
     Connections {
         target: Hyprland
         function onActiveToplevelChanged() { focusTimer.restart() }
@@ -157,6 +169,9 @@ Item {
                     Hyprland.refreshWorkspaces()
                     Hyprland.refreshMonitors()
                     Hyprland.refreshToplevels()
+                } else if (["openwindow", "closewindow", "movewindowv2"].indexOf(name) >= 0) {
+                    Hyprland.refreshToplevels()
+                    if (name === "openwindow") seedTimer.restart()
                 }
                 adapter.syncLifetimes()
                 adapter.desktopChanged()
@@ -165,8 +180,9 @@ Item {
         }
     }
     Component.onCompleted: {
-        const snap = adapter.snapshot(10)
-        adapter.windowHistory = snap.windows.slice().sort(function(a, b) { return (a.focusHistoryID === null ? 100000 : a.focusHistoryID) - (b.focusHistoryID === null ? 100000 : b.focusHistoryID) }).map(function(w) { return w.key })
+        Hyprland.refreshToplevels()
+        adapter.seedWindowHistory()
         adapter.recordCurrentFocus()
+        seedTimer.restart()
     }
 }

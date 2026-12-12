@@ -65,4 +65,17 @@ TestCase {
         compare(Logic.refreshSession(session, 1, refreshed[0].windows.map(function(w) { return w.key })).phase, "idle")
         verify(refreshed.every(function(a) { return a.windows.every(function(w) { return w.workspaceKey === "workspace:1" }) }))
     }
+    function test_refreshKeepsWindowOrderStableWithinEachApplication() {
+        const snap = desktop()
+        const groups = Logic.applicationCandidates(snap, ["b2", "t3", "b1", "t1"])
+        compare(groups[0].windows.map(function(w) { return w.key }), ["t2", "t3", "t1"])
+        const previousWindowKeys = {}
+        groups.forEach(function(app) { previousWindowKeys[app.key] = app.windows.map(function(w) { return w.key }) })
+        // Even if focusHistoryID or history updates while open, existing window order stays fixed.
+        snap.windows.find(function(w) { return w.key === "t1" }).focusHistoryID = 0
+        snap.windows.find(function(w) { return w.key === "t3" }).focusHistoryID = 10
+        snap.windows.push({key: "t4", address: "0x9", appId: "terminal", applicationId: "terminal", workspaceKey: "workspace:1", monitorKey: "left", focusHistoryID: 1})
+        const refreshed = Logic.reconcileApplicationCandidates(snap, ["t1", "t4", "t3"], groups.map(function(a) { return a.key }), previousWindowKeys)
+        compare(refreshed[0].windows.map(function(w) { return w.key }), ["t2", "t3", "t1", "t4"])
+    }
 }

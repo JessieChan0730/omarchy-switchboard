@@ -59,6 +59,9 @@ Item {
     onPanelActiveChanged: if (panelActive) {
         resetPresentation()
         syncWindows()
+        apps.forceLayout()
+        windows.forceLayout()
+        reveal()
         Qt.callLater(reveal)
     }
     onCandidatesChanged: {
@@ -76,6 +79,12 @@ Item {
         displayedWindowIndex = selectedWindowIndex
         const keys = displayedWindows.map(function(window) { return window.key })
         if (JSON.stringify(keys) !== JSON.stringify(windowKeys)) windowKeys = keys
+    }
+    function clearPresentation(): void {
+        bubbleFade.stop()
+        bubble.opacity = 0
+        bubbleRevealed = false
+        if (!windowsExpanded) syncWindows()
     }
     function resetPresentation(): void {
         resettingPresentation = true

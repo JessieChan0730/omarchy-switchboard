@@ -132,8 +132,21 @@ function applicationCandidates(snapshot, history) {
   }
   return Array.from(groups.values());
 }
-function reconcileApplicationCandidates(snapshot, history, previousKeys) {
-  const fresh = applicationCandidates(snapshot, history);
+function reconcileApplicationCandidates(snapshot, history, previousKeys, previousWindowKeys) {
+  const fresh = applicationCandidates(snapshot, history).map((app) => {
+    const prior = previousWindowKeys == null ? void 0 : previousWindowKeys[app.key];
+    if (!prior || prior.length === 0) return app;
+    const remaining2 = new Map(app.windows.map((window) => [window.key, window]));
+    const windows = [];
+    for (const key of prior) {
+      const window = remaining2.get(key);
+      if (window) {
+        windows.push(window);
+        remaining2.delete(key);
+      }
+    }
+    return __spreadProps(__spreadValues({}, app), { windows: windows.concat(app.windows.filter((window) => remaining2.has(window.key))) });
+  });
   const remaining = new Map(fresh.map((app) => [app.key, app]));
   const out = [];
   for (const key of previousKeys) {
