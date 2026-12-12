@@ -48,7 +48,9 @@ Item {
         const nextMode = next.mode === "app-windows" ? "window" : next.mode
         if (opened && mode === nextMode) {
             request = next
-            if (next.mode !== "window" || !next.holdToConfirm) panelRevealDelay.stop()
+            // qmllint disable missing-property
+            if (!Logic.shouldDelayPanelReveal(next)) panelRevealDelay.stop()
+            // qmllint enable missing-property
             if (next.mode === "app-windows") expandWindows(next.direction)
             else step(next.direction)
             return
@@ -78,7 +80,9 @@ Item {
         }
         desktopAdapter.suppressHistory = true
         session.begin(next, {sourceMonitorKey: sourceMonitor, originWindowKey: snapshot.currentWindowKey, originWorkspaceKey: snapshot.currentWorkspaceKey})
-        if (next.mode === "window" && next.holdToConfirm && !errorKey) panelRevealDelay.restart()
+        // qmllint disable missing-property
+        if (!errorKey && Logic.shouldDelayPanelReveal(next)) panelRevealDelay.restart()
+        // qmllint enable missing-property
         else panelRevealDelay.stop()
         opened = true
         session.ready(candidates.map(function(c) { return c.key }), currentKey, false)
@@ -105,6 +109,7 @@ Item {
         opened = false
         panelRevealDelay.stop()
         modifierTimer.stop()
+        modifierProc.recheckPending = false
         session.cancel()
         windowSession.cancel()
         windowsExpanded = false
@@ -228,7 +233,9 @@ Item {
         // qmllint enable missing-property
     }
     function queryModifiers(): void {
-        if (!opened || !request.holdToConfirm || modifierProc.running) return
+        if (!opened || !request.holdToConfirm) return
+        if (modifierProc.running) { modifierProc.recheckPending = true; return }
+        modifierProc.recheckPending = false
         modifierProc.gestureId = session.state.sessionId
         const keys = mode === "window" ? ["Alt_L", "Alt_R"] : ["Super_L", "Super_R"]
         modifierProc.command = ["hyprctl", "repl", "print(hl.is_key_down(\"" + keys[0] + "\") or hl.is_key_down(\"" + keys[1] + "\"))"]
@@ -303,6 +310,7 @@ Item {
     Process {
         id: modifierProc
         property int gestureId: -1
+        property bool recheckPending: false
         stdout: StdioCollector {
             onStreamFinished: {
                 if (!root.opened || modifierProc.gestureId !== session.state.sessionId) return
@@ -310,6 +318,12 @@ Item {
                     root.confirm()
                 }
                 // An unsupported query never commits by timeout. Enter and Esc remain available.
+            }
+        }
+        onExited: {
+            if (recheckPending) {
+                recheckPending = false
+                if (root.opened && root.request.holdToConfirm) Qt.callLater(root.queryModifiers)
             }
         }
     }
@@ -375,6 +389,13 @@ Item {
                     } else if ([Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].indexOf(event.key) >= 0) root.navigate(Commons.Util.readingKey(event))
                     else return
                     event.accepted = true
+                }
+                Keys.onReleased: function(event) {
+                    if (!root.request.holdToConfirm) return
+                    const modifier = root.mode === "window"
+                        ? event.key === Qt.Key_Alt
+                        : event.key === Qt.Key_Meta || event.key === Qt.Key_Super_L || event.key === Qt.Key_Super_R
+                    if (modifier) root.queryModifiers()
                 }
                 Components.WindowSwitcher {
                     id: windowView

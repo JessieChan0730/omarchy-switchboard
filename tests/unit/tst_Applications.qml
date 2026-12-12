@@ -36,6 +36,14 @@ TestCase {
         compare(Logic.initialSelection(groups[1].windows, "t2", -1), 1)
         compare(Logic.parseOpenRequest('{"mode":"app-windows","direction":-1}').mode, "app-windows")
     }
+    function test_revealDelayAppliesToHoldWindowAndAppWindowShortcuts() {
+        verify(Logic.shouldDelayPanelReveal(Logic.parseOpenRequest('{"mode":"window","direction":1,"holdToConfirm":true}')))
+        verify(Logic.shouldDelayPanelReveal(Logic.parseOpenRequest('{"mode":"app-windows","direction":1,"holdToConfirm":true}')))
+        verify(Logic.shouldDelayPanelReveal(Logic.parseOpenRequest('{"mode":"app-windows","direction":-1,"holdToConfirm":true}')))
+        verify(!Logic.shouldDelayPanelReveal(Logic.parseOpenRequest('{"mode":"window","direction":1}')))
+        verify(!Logic.shouldDelayPanelReveal(Logic.parseOpenRequest('{"mode":"app-windows","direction":1}')))
+        verify(!Logic.shouldDelayPanelReveal(Logic.parseOpenRequest('{"mode":"workspace","direction":1,"holdToConfirm":true}')))
+    }
     function test_unknownAppsDoNotMergeByTitle() {
         const snap = desktop()
         snap.windows[0].appId = ""; snap.windows[0].applicationId = ""

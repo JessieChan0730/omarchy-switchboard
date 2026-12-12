@@ -150,6 +150,9 @@ function reconcileApplicationCandidates(snapshot, history, previousKeys) {
 function createIdleSession(sessionId = 0) {
   return { phase: "idle", sessionId };
 }
+function shouldDelayPanelReveal(request) {
+  return request.holdToConfirm === true && (request.mode === "window" || request.mode === "app-windows");
+}
 function prepareSession(sessionId, request, context) {
   return {
     phase: "preparing",
@@ -401,6 +404,7 @@ export {
   refreshSession,
   resolveSession,
   selectSession,
+  shouldDelayPanelReveal,
   stepSession,
   windowCandidates,
   workspaceActivationTarget,

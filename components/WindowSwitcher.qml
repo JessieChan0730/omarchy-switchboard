@@ -59,6 +59,7 @@ Item {
     onPanelActiveChanged: if (panelActive) {
         resetPresentation()
         syncWindows()
+        Qt.callLater(reveal)
     }
     onCandidatesChanged: {
         const keys = candidates.map(function(app) { return app.key })

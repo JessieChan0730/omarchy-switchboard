@@ -11,6 +11,11 @@ export function createIdleSession(sessionId = 0): IdleSession {
   return { phase: "idle", sessionId };
 }
 
+/** Delay visual reveal only on hold-to-confirm application/window shortcuts. */
+export function shouldDelayPanelReveal(request: OpenRequest): boolean {
+  return request.holdToConfirm === true && (request.mode === "window" || request.mode === "app-windows");
+}
+
 export function prepareSession(
   sessionId: number,
   request: OpenRequest,

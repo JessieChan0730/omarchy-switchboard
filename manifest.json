@@ -11,7 +11,7 @@
   "keepLoaded": true,
   "defaultBindingsEnabled": true,
   "entryPoints": {
-    "overlay": "runtime/40e1cb907ca32d31267d2b9e/Overlay.qml"
+    "overlay": "runtime/2cb17f6d76335eac7f1eff0e/Overlay.qml"
   },
-  "buildId": "40e1cb907ca32d31267d2b9e"
+  "buildId": "2cb17f6d76335eac7f1eff0e"
 }
